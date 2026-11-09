@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import Icon from "@iconify/svelte";
+    import StandarPelayananFlipbook from "./StandarPelayananFlipbook.svelte";
 
     // ── Tipe ────────────────────────────────────────────────────
     type Persyaratan = {
@@ -155,6 +156,7 @@
     const tocItems = [
         { id: "jadwal-layanan", label: "Jadwal Layanan" },
         { id: "biaya-layanan", label: "Biaya Layanan" },
+        { id: "standar-pelayanan", label: "Standar Pelayanan" },
         { id: "video-tutorial", label: "Video Panduan" },
         { id: "apa-itu-solusi", label: "Apa itu SOLUSI?" },
         { id: "syarat-layanan", label: "Syarat Layanan" },
@@ -751,6 +753,24 @@
         </div>
     </section>
     </div>
+
+    <!-- ── Standar Pelayanan ────────────────────────────────────── -->
+    <section id="standar-pelayanan" class="scroll-mt-28" use:reveal>
+        <div class="text-center max-w-2xl mx-auto mb-8">
+            <div
+                class="inline-flex items-center gap-2 text-green font-bold text-sm uppercase tracking-wider mb-3"
+            >
+                <span class="w-8 h-[2px] bg-green"></span>
+                Standar Pelayanan
+            </div>
+            <h2 class="text-3xl md:text-4xl font-bold mb-3">Dokumen Standar Pelayanan</h2>
+            <p class="text-ink/65">
+                Dokumen resmi standar pelayanan Kantor Kementerian Agama Kota Probolinggo.
+                Baca langsung di halaman ini dengan tampilan balik buku.
+            </p>
+        </div>
+        <StandarPelayananFlipbook />
+    </section>
 
     <!-- ── Video Tutorial ───────────────────────────────────────── -->
     <section id="video-tutorial" class="scroll-mt-28" use:reveal>

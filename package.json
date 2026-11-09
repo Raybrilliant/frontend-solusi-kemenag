@@ -37,6 +37,8 @@
     "chart.js": "^4.5.1",
     "editorjs-undo": "^2.0.28",
     "idn-area-data": "^4.0.1",
+    "page-flip": "^2.0.7",
+    "pdfjs-dist": "^6.5.438",
     "sanitize-html": "^2.18.1",
     "svelte": "^5.55.9",
     "tailwindcss": "^4.3.0",
