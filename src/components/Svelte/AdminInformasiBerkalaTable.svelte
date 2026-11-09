@@ -43,6 +43,7 @@
         { value: 'perencanaan-anggaran', label: 'Perencanaan & Penganggaran' },
         { value: 'pelaporan-akuntabilitas', label: 'Pelaporan & Akuntabilitas' },
         { value: 'layanan-publik', label: 'Layanan & Keterbukaan Publik' },
+        { value: 'statistik', label: 'Statistik (Buku Dalam Angka)' },
     ];
 
     const GRUP_COLORS = {
@@ -50,6 +51,7 @@
         'perencanaan-anggaran': 'bg-indigo-100 text-indigo-700',
         'pelaporan-akuntabilitas': 'bg-violet-100 text-violet-700',
         'layanan-publik': 'bg-teal-100 text-teal-700',
+        'statistik': 'bg-amber-100 text-amber-700',
     };
 
     function grupLabel(value) {

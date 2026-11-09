@@ -1,6 +1,41 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import StatistikPortal from "../../components/Svelte/StatistikPortal.svelte";
+import { Icon } from "astro-icon/components";
+
+const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:3000";
+
+type StatistikDokumen = { judul: string; url: string };
+type StatistikItem = {
+    id: number;
+    grup: string;
+    itemId: string;
+    label: string;
+    desc: string;
+    icon: string;
+    dokumen: StatistikDokumen[];
+    aktif: boolean;
+};
+
+// Buku "Kemenag Dalam Angka" dikelola admin lewat grup "statistik" pada
+// halaman admin Informasi Berkala PPID.
+let bukuDalamAngka: StatistikItem[] = [];
+try {
+    const res = await fetch(`${BACKEND_URL}/api/v1/informasi-berkala`);
+    if (res.ok) {
+        const json = (await res.json()) as {
+            success: boolean;
+            data: StatistikItem[];
+        };
+        if (json.success) {
+            bukuDalamAngka = json.data.filter(
+                (row) => row.grup === "statistik" && row.aktif !== false,
+            );
+        }
+    }
+} catch {
+    // Backend tidak tersedia → section buku tidak ditampilkan
+}
 
 const pageUrl = `${Astro.url.origin}/ppid/statistik`;
 const structuredData = [
@@ -97,6 +132,74 @@ const structuredData = [
             Data statistik keagamaan Kantor Kementerian Agama Kota Probolinggo.
         </p>
     </div>
+
+    <!-- ── Buku Kemenag Dalam Angka ─────────────────────── -->
+    {
+        bukuDalamAngka.length > 0 && (
+            <section data-anim="up" class="mb-10">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-1 h-7 bg-green shrink-0" />
+                    <h2 class="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-ink">
+                        Kemenag Kota Probolinggo Dalam Angka
+                    </h2>
+                </div>
+                <p class="text-sm text-ink/45 ml-4 mb-6 max-w-2xl leading-relaxed">
+                    Publikasi statistik resmi Kantor Kementerian Agama Kota
+                    Probolinggo. Klik untuk membuka dokumen melalui Google Drive.
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {bukuDalamAngka.map((buku) => (
+                        <div class="border border-ink/10 bg-cream p-5 flex flex-col">
+                            <div class="flex items-start gap-3">
+                                <div class="w-10 h-10 bg-green/10 text-green flex items-center justify-center shrink-0">
+                                    <Icon
+                                        name={buku.icon || "mdi:book-open-variant"}
+                                        width="20"
+                                        height="20"
+                                    />
+                                </div>
+                                <div class="min-w-0">
+                                    <h3 class="text-sm font-bold text-ink leading-snug">
+                                        {buku.label}
+                                    </h3>
+                                    <p class="text-xs text-ink/45 mt-1 leading-relaxed">
+                                        {buku.desc}
+                                    </p>
+                                </div>
+                            </div>
+                            <ul class="mt-4 space-y-2 border-t border-ink/8 pt-3">
+                                {buku.dokumen.map((doc) => (
+                                    <li>
+                                        <a
+                                            href={doc.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="group inline-flex items-center gap-2 text-xs font-bold text-green hover:text-ink transition-colors max-w-full"
+                                        >
+                                            <Icon
+                                                name="mdi:google-drive"
+                                                width="15"
+                                                height="15"
+                                                class="shrink-0"
+                                            />
+                                            <span class="truncate">{doc.judul}</span>
+                                            <Icon
+                                                name="mdi:open-in-new"
+                                                width="12"
+                                                height="12"
+                                                class="shrink-0 opacity-40 group-hover:opacity-100"
+                                            />
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ))}
+                </div>
+            </section>
+        )
+    }
 
     <!-- ── Note ───────────────────────────────────────── -->
     <div
