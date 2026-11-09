@@ -169,30 +169,49 @@ const structuredData = [
                                 </div>
                             </div>
                             <ul class="mt-4 space-y-2 border-t border-ink/8 pt-3">
-                                {buku.dokumen.map((doc) => (
-                                    <li>
-                                        <a
-                                            href={doc.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="group inline-flex items-center gap-2 text-xs font-bold text-green hover:text-ink transition-colors max-w-full"
-                                        >
+                                {buku.dokumen.map((doc) =>
+                                    doc.url ? (
+                                        <li>
+                                            <a
+                                                href={doc.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="group inline-flex items-center gap-2 text-xs font-bold text-green hover:text-ink transition-colors max-w-full"
+                                            >
+                                                <Icon
+                                                    name="mdi:google-drive"
+                                                    width="15"
+                                                    height="15"
+                                                    class="shrink-0"
+                                                />
+                                                <span class="truncate">{doc.judul}</span>
+                                                <Icon
+                                                    name="mdi:open-in-new"
+                                                    width="12"
+                                                    height="12"
+                                                    class="shrink-0 opacity-40 group-hover:opacity-100"
+                                                />
+                                            </a>
+                                        </li>
+                                    ) : (
+                                        <li class="flex items-start gap-2 text-xs max-w-full">
                                             <Icon
-                                                name="mdi:google-drive"
+                                                name="mdi:file-clock-outline"
                                                 width="15"
                                                 height="15"
-                                                class="shrink-0"
+                                                class="shrink-0 text-ink/35 mt-0.5"
                                             />
-                                            <span class="truncate">{doc.judul}</span>
-                                            <Icon
-                                                name="mdi:open-in-new"
-                                                width="12"
-                                                height="12"
-                                                class="shrink-0 opacity-40 group-hover:opacity-100"
-                                            />
-                                        </a>
-                                    </li>
-                                ))}
+                                            <span class="min-w-0">
+                                                <span class="block font-bold text-ink/60 truncate">
+                                                    {doc.judul}
+                                                </span>
+                                                <span class="block text-[10px] text-ink/35">
+                                                    Link segera tersedia
+                                                </span>
+                                            </span>
+                                        </li>
+                                    ),
+                                )}
                             </ul>
                         </div>
                     ))}
