@@ -644,28 +644,49 @@ const structuredData = [
                     <p class="text-sm font-bold">{struktur[0].nama}</p>
                 </div>
 
-                <!-- Sela di bawah Kepala Kantor: garis vertikal + wakil (Kasubbag TU) -->
-                <div class="relative w-full flex justify-center h-20">
-                    <div class="w-px h-full bg-ink/20" aria-hidden="true"></div>
+                <!-- Sela di bawah Kepala Kantor: garis komando + wakil (Kasubbag TU) -->
+                <div class="relative w-full h-24">
+                    <!-- Garis komando dari Kepala Kantor ke unit seksi -->
                     <div
-                        class="absolute left-1/2 top-1/2 -translate-y-1/2 flex items-center"
+                        class="absolute left-1/2 top-0 bottom-0 w-px bg-ink/20"
+                        aria-hidden="true"
                     >
+                    </div>
+
+                    <!-- Kasubbag TU sebagai wakil (garis solid) + garis koordinasi putus-putus -->
+                    <div
+                        class="absolute left-[calc(50%+2rem)] bottom-4 flex flex-col items-center"
+                    >
+                        <!-- Garis koordinasi putus-putus: menyambung dari kartu Kasubbag,
+                             sejajar di samping garis komando -->
                         <div
-                            class="w-8 border-t border-ink/20"
+                            class="absolute -left-6 top-[calc(50%+4px)] w-6 border-t border-dashed border-ink/40"
                             aria-hidden="true"
                         >
                         </div>
                         <div
-                            class="border-2 border-ink/20 bg-white px-4 py-2.5 text-center"
+                            class="absolute -left-6 top-[calc(50%+4px)] -bottom-5 w-0 border-l border-dashed border-ink/40"
+                            aria-hidden="true"
                         >
-                            <p
-                                class="text-[9px] font-black uppercase tracking-wider text-ink/60 leading-tight mb-0.5"
+                        </div>
+                        <div class="relative">
+                            <div
+                                class="absolute right-full top-1/2 w-8 border-t border-ink/20"
+                                aria-hidden="true"
                             >
-                                {struktur[1].jabatan}
-                            </p>
-                            <p class="text-xs font-bold text-ink leading-snug">
-                                {struktur[1].nama}
-                            </p>
+                            </div>
+                            <div
+                                class="border-2 border-ink/20 bg-white px-4 py-2.5 text-center"
+                            >
+                                <p
+                                    class="text-[9px] font-black uppercase tracking-wider text-ink/60 leading-tight mb-0.5"
+                                >
+                                    {struktur[1].jabatan}
+                                </p>
+                                <p class="text-xs font-bold text-ink leading-snug">
+                                    {struktur[1].nama}
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -677,11 +698,23 @@ const structuredData = [
                         aria-hidden="true"
                     >
                     </div>
+                    <!-- Garis koordinasi putus-putus, sejajar tepat di bawah garis komando -->
+                    <div
+                        class="absolute top-1 left-[10%] right-[10%] border-t border-dashed border-ink/40"
+                        aria-hidden="true"
+                    >
+                    </div>
                     <div class="grid grid-cols-5">
                         {struktur.slice(2).map((p) => (
-                            <div class="flex flex-col items-center px-1.5">
+                            <div class="relative flex flex-col items-center px-1.5">
                                 <div
                                     class="w-px h-7 bg-ink/20"
+                                    aria-hidden="true"
+                                >
+                                </div>
+                                <!-- Garis koordinasi putus-putus ke kartu seksi -->
+                                <div
+                                    class="absolute left-[calc(50%+6px)] top-1 h-6 w-0 border-l border-dashed border-ink/40"
                                     aria-hidden="true"
                                 >
                                 </div>
