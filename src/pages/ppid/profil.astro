@@ -174,6 +174,21 @@ const struktur = [
     //     ],
     // },
     {
+        id: "s5b",
+        nama: "Ahmad Zaini",
+        jabatan: "Plt. Kepala Seksi Pendidikan Pondok Pesantren",
+        foto: "/pejabat-struktural/ahmad-zaini.webp",
+        ringkasan:
+            "Lahir di Probolinggo pada 24 Desember 1968. Ia menempuh pendidikan S-1 jurusan Pendidikan Agama Islam di STAIPANA (lulus 1997) dan meraih gelar S-2 Magister Manajemen Pendidikan dari UNIPA Adi Buana pada tahun 2007. Mengawali karier sebagai Guru Pendidikan Agama Islam di SD Negeri Curahgrinting IV pada tahun 2000. Saat ini Ahmad Zaini menjabat sebagai Kepala Sub Bagian Tata Usaha sekaligus Pelaksana Tugas (Plt.) Kepala Seksi Pendidikan Pondok Pesantren, karena jabatan Kepala Seksi Pendidikan Pondok Pesantren untuk sementara belum terisi. Selain mengelola administrasi dan keuangan kantor, ia juga membina pendidikan diniyah dan pondok pesantren di Kota Probolinggo.",
+        tugasFungsi: [
+            "Penyiapan bahan perencanaan, penyusunan, dan pelaksanaan kebijakan teknis di bidang pendidikan diniyah dan pondok pesantren",
+            "Pelayanan dan pemenuhan standar nasional pendidikan diniyah dan pondok pesantren",
+            "Bimbingan teknis dan supervisi di bidang pendidikan diniyah, pendidikan Al-Qur'an, dan pondok pesantren",
+            "Fasilitasi pengembangan kelembagaan, kurikulum, serta sarana dan prasarana pendidikan diniyah dan pondok pesantren",
+            "Pengelolaan data dan sistem informasi, evaluasi, serta penyusunan laporan di bidang pendidikan diniyah dan pondok pesantren",
+        ],
+    },
+    {
         id: "s6",
         nama: "Abdur Rahman",
         jabatan: "Penyelenggara Zakat dan Wakaf",
@@ -658,11 +673,11 @@ const structuredData = [
                 <!-- Level seksi: langsung di bawah Kepala Kantor -->
                 <div class="relative w-full">
                     <div
-                        class="absolute top-0 left-[12.5%] right-[12.5%] border-t border-ink/20"
+                        class="absolute top-0 left-[10%] right-[10%] border-t border-ink/20"
                         aria-hidden="true"
                     >
                     </div>
-                    <div class="grid grid-cols-4">
+                    <div class="grid grid-cols-5">
                         {struktur.slice(2).map((p) => (
                             <div class="flex flex-col items-center px-1.5">
                                 <div
