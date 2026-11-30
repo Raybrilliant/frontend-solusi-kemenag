@@ -1,6 +1,7 @@
 <script>
     import Icon from "@iconify/svelte";
     import * as XLSX from "xlsx";
+    import { KUA_OPTIONS, DEFAULT_KUA_FILTER, kuaQueryParam } from "../../lib/kua.js";
     let {
         canManage = true,
         questionsUrl = "/api/admin/survei/questions",
@@ -114,6 +115,7 @@
     });
     let ticketSearch = $state("");
     let ticketFilter = $state("");
+    let filterKua = $state(DEFAULT_KUA_FILTER);
     let monthlyLoading = $state(false);
     let monthlyError = $state("");
     let monthlyItems = $state([]);
@@ -479,6 +481,7 @@
         type = activeType,
         page = responsePage,
         ticket = ticketFilter,
+        kua = filterKua,
     ) {
         responsesLoading = true;
         responsesError = "";
@@ -489,6 +492,8 @@
                 limit: "10",
             });
             if (ticket.trim()) qs.set("ticketId", ticket.trim());
+            const kuaParam = kuaQueryParam(kua);
+            if (kuaParam) qs.set("kua", kuaParam);
             const res = await fetch(`${responsesUrl}?${qs}`, {
                 credentials: "same-origin",
             });
@@ -702,6 +707,10 @@
         }
     }
 
+    function onKuaFilterChange() {
+        responsePage = 1;
+    }
+
     function applyTicketFilter() {
         responsePage = 1;
         ticketFilter = ticketSearch.trim();
@@ -743,6 +752,8 @@
                 if (ticketFilter.trim()) {
                     qs.set("ticketId", ticketFilter.trim());
                 }
+                const kuaParam = kuaQueryParam(filterKua);
+                if (kuaParam) qs.set("kua", kuaParam);
 
                 const res = await fetch(`${responsesUrl}?${qs}`, {
                     credentials: "same-origin",
@@ -995,7 +1006,8 @@
         const type = activeType;
         const page = responsePage;
         const ticket = ticketFilter;
-        loadResponses(type, page, ticket);
+        const kua = filterKua;
+        loadResponses(type, page, ticket, kua);
     });
 
     $effect(() => {
@@ -1286,6 +1298,18 @@
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <select
+                        bind:value={filterKua}
+                        onchange={onKuaFilterChange}
+                        aria-label="Filter KUA"
+                        class="border border-black/10 px-3 py-2 text-sm bg-white focus:outline-none focus:border-green"
+                    >
+                        <option value="all">Semua KUA</option>
+                        <option value="kantor">Kantor</option>
+                        {#each KUA_OPTIONS as k (k)}
+                            <option value={k}>{k}</option>
+                        {/each}
+                    </select>
                     <input
                         bind:value={ticketSearch}
                         onkeydown={(event) => {

@@ -1,5 +1,6 @@
 <script>
   import Icon from "@iconify/svelte";
+  import { KUA_OPTIONS, DEFAULT_KUA_FILTER, kuaQueryParam } from "../../lib/kua.js";
   let { apiUrl } = $props();
 
   // ── List state ──────────────────────────────────────────
@@ -10,6 +11,7 @@
   let page = $state(1);
   let filterStatus = $state('');
   let filterTipe = $state('');
+  let filterKua = $state(DEFAULT_KUA_FILTER);
 
   // ── Detail state ─────────────────────────────────────────
   let selected = $state(/** @type {any} */ (null));
@@ -53,6 +55,8 @@
       const qs = new URLSearchParams({ page: String(page), limit: '20' });
       if (filterStatus) qs.set('status', filterStatus);
       if (filterTipe)   qs.set('tipe', filterTipe);
+      const kuaParam = kuaQueryParam(filterKua);
+      if (kuaParam)     qs.set('kua', kuaParam);
       const res = await fetch(`${apiUrl}?${qs}`);
       const json = await res.json();
       if (json.success) {
@@ -157,7 +161,7 @@
   $effect(() => { fetchList(); });
 
   $effect(() => {
-    page; filterStatus; filterTipe;
+    page; filterStatus; filterTipe; filterKua;
     fetchList();
   });
 </script>
@@ -188,6 +192,17 @@
         <option value="Layanan">Layanan</option>
         <option value="Korupsi">Korupsi</option>
         <option value="Isi Manual">Isi Manual</option>
+      </select>
+      <select
+        bind:value={filterKua}
+        onchange={() => page = 1}
+        class="border border-ink/20 bg-white px-3 py-2 text-sm focus:outline-none focus:border-green"
+      >
+        <option value="all">Semua KUA</option>
+        <option value="kantor">Kantor</option>
+        {#each KUA_OPTIONS as k}
+          <option value={k}>{k}</option>
+        {/each}
       </select>
       <span class="ml-auto text-sm text-ink/50 self-center">Total: {pagination.total} pengaduan</span>
     </div>

@@ -3,6 +3,11 @@
     import { onMount } from "svelte";
     import { toUploadProxyUrl } from "../../lib/upload-url.js";
     import { createWilayah } from "../../lib/wilayah.svelte.js";
+    import {
+        KUA_OPTIONS,
+        DEFAULT_KUA_FILTER,
+        kuaQueryParam,
+    } from "../../lib/kua.js";
 
     // Portal action: moves node to <body>
     function portal(node: HTMLElement) {
@@ -67,6 +72,7 @@
     let filterMonth = $state(new Date().getMonth() + 1); // 1-12, default bulan ini
     let filterYear = $state(new Date().getFullYear());
     let filterDate = $state(""); // YYYY-MM-DD, kosong = pakai filter bulan/tahun
+    let filterKua = $state<string>(DEFAULT_KUA_FILTER); // default: kantor
     let exportingPdf = $state(false);
     const BULAN_OPTIONS = [
         "Semua","Januari","Februari","Maret","April","Mei","Juni",
@@ -227,6 +233,8 @@
             params.set("limit", "10");
             const dateParams = buildDateParams();
             dateParams.forEach((v, k) => params.set(k, v));
+            const kuaParam = kuaQueryParam(filterKua);
+            if (kuaParam) params.set("kua", kuaParam);
             const res = await fetch(`/api/admin/tamu?${params.toString()}`);
             const json = await res.json();
             if (json.success) {
@@ -749,6 +757,18 @@
                     />
                 </div>
                 <div class="flex items-center gap-2 ml-auto">
+                    <select
+                        bind:value={filterKua}
+                        onchange={onFilterChange}
+                        aria-label="Filter KUA"
+                        class="border border-black/10 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green/40 focus:border-green transition"
+                    >
+                        <option value="all">Semua KUA</option>
+                        <option value="kantor">Kantor</option>
+                        {#each KUA_OPTIONS as k (k)}
+                            <option value={k}>{k}</option>
+                        {/each}
+                    </select>
                     <input
                         type="date"
                         bind:value={filterDate}
