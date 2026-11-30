@@ -6,6 +6,7 @@ import {
     getAdminAuthHeaders,
     readBackendJson,
 } from "../../lib/admin-api-proxy";
+import { DEFAULT_KUA_FILTER } from "../../lib/kua";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:3000";
 
@@ -33,9 +34,10 @@ let initialStats = null;
 if (canViewTamuStats) {
     try {
         const headers = getAdminAuthHeaders(Astro.cookies, Astro.request);
-        const res = await fetch(`${BACKEND_URL}/api/v1/tamu/stats`, {
-            headers,
-        });
+        const res = await fetch(
+            `${BACKEND_URL}/api/v1/tamu/stats?kua=${DEFAULT_KUA_FILTER}`,
+            { headers },
+        );
         if (res.ok) {
             const json = await readBackendJson(res);
             if (json.success) initialStats = json.data;

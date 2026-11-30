@@ -198,7 +198,7 @@
         onchange={() => page = 1}
         class="border border-ink/20 bg-white px-3 py-2 text-sm focus:outline-none focus:border-green"
       >
-        <option value="all">Semua KUA</option>
+        <option value="all">Semua</option>
         <option value="kantor">Kantor</option>
         {#each KUA_OPTIONS as k}
           <option value={k}>{k}</option>

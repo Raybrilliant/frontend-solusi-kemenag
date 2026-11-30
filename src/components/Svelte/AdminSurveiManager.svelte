@@ -1304,7 +1304,7 @@
                         aria-label="Filter KUA"
                         class="border border-black/10 px-3 py-2 text-sm bg-white focus:outline-none focus:border-green"
                     >
-                        <option value="all">Semua KUA</option>
+                        <option value="all">Semua</option>
                         <option value="kantor">Kantor</option>
                         {#each KUA_OPTIONS as k (k)}
                             <option value={k}>{k}</option>

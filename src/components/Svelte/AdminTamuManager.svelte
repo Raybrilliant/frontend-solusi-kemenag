@@ -214,7 +214,10 @@
     async function fetchStats() {
         statsLoading = true;
         try {
-            const res = await fetch("/api/admin/tamu/stats");
+            const params = new URLSearchParams();
+            const kuaParam = kuaQueryParam(filterKua);
+            if (kuaParam) params.set("kua", kuaParam);
+            const res = await fetch(`/api/admin/tamu/stats?${params.toString()}`);
             const json = await res.json();
             if (json.success) stats = json.data;
         } catch {} finally {
@@ -563,6 +566,12 @@
         fetchList();
     }
 
+    function onKuaChange() {
+        page = 1;
+        fetchList();
+        fetchStats();
+    }
+
     function clearDateFilter() {
         filterDate = "";
         onFilterChange();
@@ -759,11 +768,11 @@
                 <div class="flex items-center gap-2 ml-auto">
                     <select
                         bind:value={filterKua}
-                        onchange={onFilterChange}
+                        onchange={onKuaChange}
                         aria-label="Filter KUA"
                         class="border border-black/10 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green/40 focus:border-green transition"
                     >
-                        <option value="all">Semua KUA</option>
+                        <option value="all">Semua</option>
                         <option value="kantor">Kantor</option>
                         {#each KUA_OPTIONS as k (k)}
                             <option value={k}>{k}</option>
