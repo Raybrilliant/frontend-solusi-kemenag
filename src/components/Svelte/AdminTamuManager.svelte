@@ -1,6 +1,6 @@
 <script lang="ts">
     import Icon from "@iconify/svelte";
-    import { onMount } from "svelte";
+    import { onMount, untrack } from "svelte";
     import { toUploadProxyUrl } from "../../lib/upload-url.js";
     import { createWilayah } from "../../lib/wilayah.svelte.js";
     import {
@@ -113,6 +113,16 @@
     let successFotoInput = $state<HTMLInputElement | null>(null);
     let fotoTargetId = $state<number | null>(null);
     let deletingId = $state<number | null>(null);
+
+    // ── State: modal foto (kamera / upload) ─────────────────────
+    let fotoPickerOpen = $state(false);
+    let fotoPickerMode = $state<"camera" | "upload">("camera");
+    let fotoPickerFor = $state<"row" | "success" | null>(null);
+    let cameraVideo = $state<HTMLVideoElement | null>(null);
+    let cameraStream = $state<MediaStream | null>(null);
+    let cameraLoading = $state(false);
+    let cameraReady = $state(false);
+    let cameraError = $state("");
 
     // ── State: layanan dropdown ─────────────────────────────────
     let layananList = $state<any[]>([]);
@@ -451,50 +461,163 @@
         return json.data?.fotoUrl ?? fotoUrl;
     }
 
-    async function onSuccessFotoPick(e: Event) {
+    async function onFotoPicked(e: Event) {
         const input = e.target as HTMLInputElement;
         const file = input.files?.[0];
-        if (!file || resultId === null) return;
+        input.value = "";
+        if (file) await saveFoto(file);
+    }
+
+    // Simpan foto ke tamu yang sedang menjadi target (baris tabel atau hasil tambah).
+    async function saveFoto(file: File) {
+        const target = fotoPickerFor;
         fotoUploading = true;
         fotoError = "";
         try {
-            resultFotoUrl = await uploadFotoFor(resultId, file);
+            if (target === "success") {
+                if (resultId === null) throw new Error("Data tamu belum tersimpan.");
+                resultFotoUrl = await uploadFotoFor(resultId, file);
+            } else {
+                if (fotoTargetId === null) throw new Error("Data tamu tidak ditemukan.");
+                const url = await uploadFotoFor(fotoTargetId, file);
+                list = list.map((r) =>
+                    r.id === fotoTargetId ? { ...r, fotoUrl: url } : r,
+                );
+            }
+            closeFotoPicker();
         } catch (err) {
             fotoError = err instanceof Error ? err.message : String(err);
         } finally {
             fotoUploading = false;
-            input.value = "";
         }
     }
 
-    async function onRowFotoPick(e: Event) {
-        const input = e.target as HTMLInputElement;
-        const file = input.files?.[0];
-        if (!file || fotoTargetId === null) return;
-        fotoUploading = true;
+    function openFotoPicker(kind: "row" | "success", row?: TamuRow) {
+        fotoPickerFor = kind;
+        fotoTargetId = kind === "row" && row ? row.id : null;
+        fotoPickerMode = "camera";
         fotoError = "";
-        try {
-            const url = await uploadFotoFor(fotoTargetId, file);
-            list = list.map((r) =>
-                r.id === fotoTargetId ? { ...r, fotoUrl: url } : r,
-            );
-        } catch (err) {
-            fotoError = err instanceof Error ? err.message : String(err);
-        } finally {
-            fotoUploading = false;
-            fotoTargetId = null;
-            input.value = "";
-        }
+        cameraError = "";
+        fotoPickerOpen = true;
     }
 
     function openRowFotoPicker(row: TamuRow) {
-        fotoTargetId = row.id;
-        rowFotoInput?.click();
+        openFotoPicker("row", row);
     }
 
     function openSuccessFotoPicker() {
-        successFotoInput?.click();
+        openFotoPicker("success");
     }
+
+    function closeFotoPicker() {
+        fotoPickerOpen = false;
+        fotoPickerFor = null;
+        fotoTargetId = null;
+        cameraError = "";
+        untrack(stopCamera);
+    }
+
+    function triggerFotoUpload() {
+        if (fotoPickerFor === "success") successFotoInput?.click();
+        else rowFotoInput?.click();
+    }
+
+    // ── Kamera ──────────────────────────────────────────────────
+    function stopCamera() {
+        cameraStream?.getTracks().forEach((track) => track.stop());
+        cameraStream = null;
+        cameraReady = false;
+        if (cameraVideo) cameraVideo.srcObject = null;
+    }
+
+    async function startCamera() {
+        if (cameraStream || cameraLoading) return;
+        cameraError = "";
+        if (!navigator.mediaDevices?.getUserMedia) {
+            cameraError =
+                "Kamera tidak tersedia di browser ini. Gunakan Upload Gambar.";
+            return;
+        }
+        cameraLoading = true;
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                },
+                audio: false,
+            });
+            // Modal ditutup / pindah ke upload saat izin masih diproses.
+            if (!fotoPickerOpen || fotoPickerMode !== "camera") {
+                stream.getTracks().forEach((track) => track.stop());
+                return;
+            }
+            cameraStream = stream;
+        } catch (err) {
+            cameraError =
+                err instanceof DOMException &&
+                (err.name === "NotAllowedError" ||
+                    err.name === "PermissionDeniedError")
+                    ? "Izin kamera ditolak. Izinkan akses kamera atau gunakan Upload Gambar."
+                    : "Kamera tidak dapat dibuka. Gunakan Upload Gambar.";
+        } finally {
+            cameraLoading = false;
+        }
+    }
+
+    async function captureCamera() {
+        const video = cameraVideo;
+        if (!video || !cameraReady || fotoUploading) return;
+        const width = video.videoWidth || 1280;
+        const height = video.videoHeight || 720;
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+            fotoError = "Gagal mengambil gambar dari kamera.";
+            return;
+        }
+        ctx.drawImage(video, 0, 0, width, height);
+        const blob = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob(resolve, "image/jpeg", 0.9),
+        );
+        if (!blob) {
+            fotoError = "Gagal mengambil gambar dari kamera.";
+            return;
+        }
+        await saveFoto(
+            new File([blob], `foto-tamu-${Date.now()}.jpg`, {
+                type: "image/jpeg",
+            }),
+        );
+    }
+
+    // Nyalakan kamera hanya saat modal terbuka & mode kamera; matikan sebaliknya.
+    $effect(() => {
+        const useCamera = fotoPickerOpen && fotoPickerMode === "camera";
+        if (useCamera) untrack(startCamera);
+        else untrack(stopCamera);
+        return () => untrack(stopCamera);
+    });
+
+    // Pasang stream ke elemen <video> dan tandai siap setelah frame pertama.
+    $effect(() => {
+        const video = cameraVideo;
+        const stream = cameraStream;
+        if (!video || !stream) return;
+        if (video.srcObject !== stream) {
+            video.srcObject = stream;
+            video.play().catch(() => {});
+        }
+        const markReady = () => (cameraReady = true);
+        if (video.readyState >= 2) {
+            markReady();
+        } else {
+            video.addEventListener("loadedmetadata", markReady, { once: true });
+            return () => video.removeEventListener("loadedmetadata", markReady);
+        }
+    });
 
     // ── Hapus tamu (record + file foto di backend) ──────────────
     async function deleteRow(row: TamuRow) {
@@ -528,7 +651,8 @@
 
     function onKeydown(e: KeyboardEvent) {
         if (e.key === "Escape") {
-            if (detailRow) detailRow = null;
+            if (fotoPickerOpen) closeFotoPicker();
+            else if (detailRow) detailRow = null;
             else closeModal();
         }
     }
@@ -623,8 +747,8 @@
 </script>
 
 <svelte:window onkeydown={onKeydown} />
-<input type="file" accept="image/*" bind:this={successFotoInput} onchange={onSuccessFotoPick} class="hidden" />
-<input type="file" accept="image/*" bind:this={rowFotoInput} onchange={onRowFotoPick} class="hidden" />
+<input type="file" accept="image/*" bind:this={successFotoInput} onchange={onFotoPicked} class="hidden" />
+<input type="file" accept="image/*" bind:this={rowFotoInput} onchange={onFotoPicked} class="hidden" />
 
 <div class="px-8 py-6 space-y-6">
     <!-- ── Stat Cards ────────────────────────────────────────── -->
@@ -1505,6 +1629,162 @@
                     class="w-full border text-sm font-semibold py-2.5 hover:bg-black/5 transition"
                 >
                     Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+{/if}
+
+<!-- ── Modal Foto Tamu (kamera / upload) ───────────────────── -->
+{#if fotoPickerOpen}
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div
+        use:portal
+        class="modal-backdrop"
+        onclick={(e) => {
+            if (e.target === e.currentTarget) closeFotoPicker();
+        }}
+        role="dialog"
+        aria-modal="true"
+    >
+        <div class="modal-box">
+            <!-- Header -->
+            <div class="flex items-center justify-between px-6 py-4 border-b shrink-0">
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-widest text-ink/40">
+                        Foto Bukti Kehadiran
+                    </p>
+                    <h2 class="text-base font-bold uppercase tracking-tight">
+                        Ambil Foto Tamu
+                    </h2>
+                </div>
+                <button
+                    onclick={closeFotoPicker}
+                    class="text-ink/40 hover:text-ink transition p-1"
+                    aria-label="Tutup"
+                >
+                    <Icon icon="mdi:close" width="20" height="20" />
+                </button>
+            </div>
+
+            <!-- Toggle kamera / upload -->
+            <div class="grid grid-cols-2 gap-1 mx-6 mt-4 p-1 bg-black/5 shrink-0">
+                <button
+                    onclick={() => (fotoPickerMode = "camera")}
+                    class={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold transition ${
+                        fotoPickerMode === "camera"
+                            ? "bg-white shadow-sm text-green"
+                            : "text-ink/50 hover:text-ink"
+                    }`}
+                >
+                    <Icon icon="mdi:camera" width="16" height="16" />
+                    Kamera
+                </button>
+                <button
+                    onclick={() => (fotoPickerMode = "upload")}
+                    class={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold transition ${
+                        fotoPickerMode === "upload"
+                            ? "bg-white shadow-sm text-green"
+                            : "text-ink/50 hover:text-ink"
+                    }`}
+                >
+                    <Icon icon="mdi:image-outline" width="16" height="16" />
+                    Upload Gambar
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="p-6 space-y-3">
+                {#if fotoPickerMode === "camera"}
+                    <div class="relative aspect-video w-full bg-black overflow-hidden">
+                        <video
+                            bind:this={cameraVideo}
+                            autoplay
+                            playsinline
+                            muted
+                            class="w-full h-full object-cover"
+                        ></video>
+                        {#if cameraError}
+                            <div
+                                class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 bg-black/80 text-center text-white/70 text-xs"
+                            >
+                                <Icon
+                                    icon="mdi:camera-off-outline"
+                                    width="30"
+                                    height="30"
+                                    class="text-white/40"
+                                />
+                                <p>{cameraError}</p>
+                            </div>
+                        {:else if cameraLoading || !cameraReady}
+                            <div
+                                class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 text-white/80 text-xs"
+                            >
+                                <Icon
+                                    icon="mdi:loading"
+                                    width="24"
+                                    height="24"
+                                    class="animate-spin"
+                                />
+                                Menyiapkan kamera…
+                            </div>
+                        {/if}
+                    </div>
+                    {#if cameraError}
+                        <button
+                            onclick={() => (fotoPickerMode = "upload")}
+                            class="w-full border border-black/10 text-sm font-semibold py-2.5 hover:bg-black/5 transition"
+                        >
+                            Gunakan Upload Gambar
+                        </button>
+                    {:else}
+                        <button
+                            onclick={captureCamera}
+                            disabled={!cameraReady || fotoUploading}
+                            class="w-full flex items-center justify-center gap-2 bg-green text-white text-sm font-semibold py-3 hover:bg-green/90 disabled:opacity-50 transition"
+                        >
+                            <Icon
+                                icon={fotoUploading ? "mdi:loading" : "mdi:camera"}
+                                width="18"
+                                height="18"
+                                class={fotoUploading ? "animate-spin" : ""}
+                            />
+                            {fotoUploading ? "Menyimpan foto…" : "Ambil Foto"}
+                        </button>
+                    {/if}
+                {:else}
+                    <button
+                        onclick={triggerFotoUpload}
+                        disabled={fotoUploading}
+                        class="w-full border-2 border-dashed border-black/15 py-10 text-sm text-ink/45 hover:border-green hover:text-green transition flex flex-col items-center gap-2 disabled:opacity-50"
+                    >
+                        <Icon
+                            icon={fotoUploading ? "mdi:loading" : "mdi:image-plus"}
+                            width="28"
+                            height="28"
+                            class={fotoUploading ? "animate-spin" : ""}
+                        />
+                        {fotoUploading
+                            ? "Mengunggah…"
+                            : "Pilih Gambar dari Perangkat"}
+                    </button>
+                    <p class="text-[11px] text-ink/40 text-center">
+                        Format JPG, PNG, atau WebP.
+                    </p>
+                {/if}
+
+                {#if fotoError}
+                    <p class="text-xs text-red-500">{fotoError}</p>
+                {/if}
+            </div>
+
+            <!-- Footer -->
+            <div class="border-t px-6 py-4 shrink-0">
+                <button
+                    onclick={closeFotoPicker}
+                    class="w-full border text-sm font-semibold py-2.5 hover:bg-black/5 transition"
+                >
+                    Batal
                 </button>
             </div>
         </div>
