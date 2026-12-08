@@ -116,6 +116,7 @@
     let ticketSearch = $state("");
     let ticketFilter = $state("");
     let filterKua = $state(DEFAULT_KUA_FILTER);
+    let monthlyKua = $state("all");
     let monthlyLoading = $state(false);
     let monthlyError = $state("");
     let monthlyItems = $state([]);
@@ -528,6 +529,8 @@
                 page: String(page),
                 limit: String(KRITIK_PER_PAGE),
             });
+            const kuaParam = kuaQueryParam(monthlyKua);
+            if (kuaParam) qs.set("kua", kuaParam);
             const res = await fetch(`${responsesUrl}?${qs}`, {
                 credentials: "same-origin",
             });
@@ -561,6 +564,7 @@
     }
 
     async function loadMonthly() {
+        const kuaParam = kuaQueryParam(monthlyKua);
         monthlyLoading = true;
         monthlyError = "";
         try {
@@ -578,6 +582,7 @@
                                 page: String(page),
                                 limit: "500",
                             });
+                            if (kuaParam) qs.set("kua", kuaParam);
                             const res = await fetch(`${answersUrl}?${qs}`, {
                                 credentials: "same-origin",
                             });
@@ -607,6 +612,7 @@
                             page: String(page),
                             limit: "100",
                         });
+                        if (kuaParam) qs.set("kua", kuaParam);
                         const res = await fetch(`${responsesUrl}?${qs}`, {
                             credentials: "same-origin",
                         });
@@ -709,6 +715,11 @@
 
     function onKuaFilterChange() {
         responsePage = 1;
+    }
+
+    function onMonthlyKuaChange() {
+        loadMonthly();
+        loadKritik(1);
     }
 
     function applyTicketFilter() {
@@ -828,6 +839,7 @@
         }
         exportingMonthly = true;
         try {
+            const kuaParam = kuaQueryParam(monthlyKua);
             // Ambil semua respons (demografi + kritik/kepercayaan).
             const allResponses = [];
             let rPage = 1;
@@ -837,6 +849,7 @@
                     page: String(rPage),
                     limit: "100",
                 });
+                if (kuaParam) qs.set("kua", kuaParam);
                 const res = await fetch(`${responsesUrl}?${qs}`, {
                     credentials: "same-origin",
                 });
@@ -861,6 +874,7 @@
                     page: String(aPage),
                     limit: "500",
                 });
+                if (kuaParam) qs.set("kua", kuaParam);
                 const res = await fetch(`${answersUrl}?${qs}`, {
                     credentials: "same-origin",
                 });
@@ -1505,6 +1519,18 @@
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <select
+                        bind:value={monthlyKua}
+                        onchange={onMonthlyKuaChange}
+                        aria-label="Filter KUA rekap bulanan"
+                        class="border border-black/10 px-3 py-2 text-sm bg-white focus:outline-none focus:border-green"
+                    >
+                        <option value="all">Semua</option>
+                        <option value="kantor">Kantor</option>
+                        {#each KUA_OPTIONS as k (k)}
+                            <option value={k}>{k}</option>
+                        {/each}
+                    </select>
                     <button
                         onclick={exportMonthlyToExcel}
                         disabled={
