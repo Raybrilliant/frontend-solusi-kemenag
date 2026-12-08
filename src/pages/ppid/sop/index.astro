@@ -2,6 +2,7 @@
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import { Icon } from "astro-icon/components";
 import { sopGroups, type SopGrup, type SopItem } from "../../../lib/ppid-sop";
+import { toUploadProxyUrl } from "../../../lib/upload-url";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:3000";
 
@@ -52,7 +53,7 @@ try {
                         output: row.output,
                         dasar: row.dasar,
                         langkah: row.langkah,
-                        fileUrl: row.fileUrl,
+                        fileUrl: toUploadProxyUrl(row.fileUrl) || null,
                     })),
             }));
         }

@@ -6,6 +6,7 @@ import {
     informasiBerkala,
     type InformasiBerkalaGrup,
 } from "../../../lib/ppid-informasi-berkala";
+import { toUploadProxyUrl } from "../../../lib/upload-url";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:3000";
 
@@ -55,7 +56,7 @@ try {
                         dokumen: row.dokumen.map((d, di) => ({
                             id: `${row.itemId}-${di}`,
                             judul: d.judul,
-                            fileUrl: d.url || undefined,
+                            fileUrl: toUploadProxyUrl(d.url) || undefined,
                         })),
                     })),
             }));

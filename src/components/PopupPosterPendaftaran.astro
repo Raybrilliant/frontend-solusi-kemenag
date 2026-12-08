@@ -1,0 +1,204 @@
+---
+const POSTER_SRC = "/poster-pendaftaran.webp";
+const PDF_URL =
+    "https://kemenagkotaprobolinggo.id/api/upload/b8108ddb-0ed5-4182-8628-156e154e1e87.pdf";
+---
+
+<style>
+    .poster-popup {
+        display: none;
+    }
+    .poster-popup.is-open {
+        display: flex;
+    }
+
+    .poster-popup.is-open .poster-popup__backdrop {
+        animation: posterFade 0.3s ease both;
+    }
+    .poster-popup.is-open .poster-popup__card {
+        animation: posterIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes posterFade {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+    @keyframes posterIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px) scale(0.97);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .poster-popup.is-open .poster-popup__backdrop,
+        .poster-popup.is-open .poster-popup__card {
+            animation: none;
+        }
+    }
+</style>
+
+<div
+    id="poster-popup"
+    class="poster-popup fixed inset-0 z-950 items-center justify-center p-4 sm:p-6"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="poster-popup-title"
+>
+    <div
+        class="poster-popup__backdrop absolute inset-0 bg-ink/70 backdrop-blur-sm"
+        data-poster-close
+        aria-hidden="true"
+    >
+    </div>
+
+    <div
+        class="poster-popup__card relative flex max-h-[92vh] w-full max-w-[min(92vw,25rem)] flex-col border border-ink/10 bg-cream shadow-2xl"
+    >
+        <div
+            class="flex shrink-0 items-center justify-between gap-3 border-b border-ink/10 px-4 py-3"
+        >
+            <div class="flex min-w-0 items-center gap-2">
+                <span class="h-4 w-1 shrink-0 bg-green"></span>
+                <p
+                    id="poster-popup-title"
+                    class="truncate text-[11px] font-black uppercase tracking-wider text-ink"
+                >
+                    Informasi Pendaftaran
+                </p>
+            </div>
+            <button
+                type="button"
+                data-poster-close
+                data-poster-close-btn
+                aria-label="Tutup poster"
+                class="flex h-8 w-8 shrink-0 items-center justify-center border border-ink/15 text-ink/60 transition-colors hover:border-ink hover:bg-ink hover:text-cream"
+            >
+                <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    fill="currentColor"
+                    aria-hidden="true"
+                >
+                    <path
+                        d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                    ></path>
+                </svg>
+            </button>
+        </div>
+
+        <a
+            href={PDF_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-poster-link
+            class="group flex min-h-0 flex-1 cursor-pointer flex-col"
+        >
+            <div class="min-h-0 flex-1 overflow-y-auto bg-ink/5">
+                <img
+                    src={POSTER_SRC}
+                    alt="Poster pendaftaran"
+                    width="1728"
+                    height="2304"
+                    class="block h-auto w-full"
+                />
+            </div>
+            <span
+                class="flex shrink-0 items-center justify-between gap-3 bg-ink px-4 py-3 text-cream transition-colors group-hover:bg-green"
+            >
+                <span
+                    class="text-[11px] font-black uppercase tracking-wider"
+                >
+                    Klik poster untuk melihat detail
+                </span>
+                <svg
+                    viewBox="0 0 24 24"
+                    width="14"
+                    height="14"
+                    fill="currentColor"
+                    class="shrink-0 transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                >
+                    <path d="M6.4 18 5 16.6 14.6 7H6V5h12v12h-2V8.4z"></path>
+                </svg>
+            </span>
+        </a>
+
+        <label
+            class="flex shrink-0 cursor-pointer items-center gap-2 border-t border-ink/10 px-4 py-2.5 text-[11px] font-semibold text-ink/60 transition-colors select-none hover:text-ink"
+        >
+            <input
+                type="checkbox"
+                id="poster-popup-dont-show"
+                class="h-3.5 w-3.5 shrink-0 cursor-pointer accent-green"
+            />
+            Jangan tampilkan lagi
+        </label>
+    </div>
+</div>
+
+<script>
+    {
+        const STORAGE_KEY = "poster-pendaftaran-seen";
+        const popup = document.getElementById("poster-popup");
+
+        if (popup) {
+            let alreadySeen = false;
+            try {
+                alreadySeen = localStorage.getItem(STORAGE_KEY) === "1";
+            } catch {
+                // localStorage tidak tersedia → tetap tampilkan sekali per load.
+            }
+
+            if (!alreadySeen) {
+                const closeBtn = popup.querySelector<HTMLElement>(
+                    "[data-poster-close-btn]",
+                );
+                const dontShowInput = popup.querySelector<HTMLInputElement>(
+                    "#poster-popup-dont-show",
+                );
+
+                const close = () => {
+                    try {
+                        if (dontShowInput?.checked) {
+                            localStorage.setItem(STORAGE_KEY, "1");
+                        } else {
+                            localStorage.removeItem(STORAGE_KEY);
+                        }
+                    } catch {}
+
+                    popup.classList.remove("is-open");
+                    document.body.style.overflow = "";
+                    document.removeEventListener("keydown", onKey);
+                };
+
+                const onKey = (event: KeyboardEvent) => {
+                    if (event.key === "Escape") close();
+                };
+
+                popup
+                    .querySelectorAll("[data-poster-close]")
+                    .forEach((el) => el.addEventListener("click", close));
+
+                popup
+                    .querySelector("[data-poster-link]")
+                    ?.addEventListener("click", close);
+
+                document.addEventListener("keydown", onKey);
+                document.body.style.overflow = "hidden";
+
+                popup.classList.add("is-open");
+                closeBtn?.focus();
+            }
+        }
+    }
+</script>
