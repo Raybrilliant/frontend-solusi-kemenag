@@ -1,0 +1,998 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { Icon } from "astro-icon/components";
+import { getJumlahPelamar } from "../../lib/rekrutmen-pelamar";
+
+const SITE_URL = "https://kemenagkotaprobolinggo.id";
+const PDF_URL =
+    "https://kemenagkotaprobolinggo.id/api/upload/b8108ddb-0ed5-4182-8628-156e154e1e87.pdf";
+
+const jumlahPelamar = await getJumlahPelamar();
+const satpamCount = jumlahPelamar?.satpam ?? 0;
+const kebersihanCount = jumlahPelamar?.kebersihan ?? 0;
+const totalPelamar = jumlahPelamar?.total ?? 0;
+const pctSatpam = totalPelamar > 0 ? (satpamCount / totalPelamar) * 100 : 0;
+const pctKebersihan =
+    totalPelamar > 0 ? (kebersihanCount / totalPelamar) * 100 : 0;
+
+const now = new Date();
+const updatedLabel = jumlahPelamar
+    ? new Intl.DateTimeFormat("id-ID", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: "Asia/Jakarta",
+      }).format(jumlahPelamar.updatedAt) + " WIB"
+    : null;
+
+type StatusTahap = "selesai" | "berlangsung" | "akan";
+
+type Tahap = {
+    id: string;
+    no: string;
+    title: string;
+    dateLabel: string;
+    end: string;
+    start?: string;
+    icon: string;
+    desc: string;
+};
+
+const tahapList: Tahap[] = [
+    {
+        id: "pendaftaran",
+        no: "01",
+        title: "Pendaftaran",
+        dateLabel: "s.d. 15 Desember 2026",
+        end: "2026-12-15",
+        icon: "mdi:account-plus-outline",
+        desc: "Pendaftaran dibuka sampai 15 Desember 2026 melalui kanal resmi. Pastikan seluruh berkas persyaratan sudah diunggah sebelum batas waktu berakhir.",
+    },
+    {
+        id: "seleksi-administrasi",
+        no: "02",
+        title: "Seleksi Administrasi",
+        dateLabel: "16 Desember 2026",
+        start: "2026-12-16",
+        end: "2026-12-16",
+        icon: "mdi:file-document-check-outline",
+        desc: "Verifikasi kelengkapan dan kesesuaian berkas pendaftaran. Pelamar yang lolos akan dihubungi untuk mengikuti tahap wawancara.",
+    },
+    {
+        id: "tes-wawancara",
+        no: "03",
+        title: "Tes Wawancara",
+        dateLabel: "17 Desember 2026",
+        start: "2026-12-17",
+        end: "2026-12-17",
+        icon: "mdi:account-voice",
+        desc: "Wawancara untuk menilai kompetensi, integritas, dan kesiapan calon petugas keamanan maupun petugas kebersihan.",
+    },
+    {
+        id: "pengumuman-seleksi",
+        no: "04",
+        title: "Pengumuman Seleksi",
+        dateLabel: "21 Desember 2026",
+        start: "2026-12-21",
+        end: "2026-12-21",
+        icon: "mdi:bullhorn-outline",
+        desc: "Hasil seleksi akhir diumumkan melalui kanal resmi Kementerian Agama Kota Probolinggo.",
+    },
+    {
+        id: "orientasi",
+        no: "05",
+        title: "Masa Orientasi Tugas Awal",
+        dateLabel: "22–23 Desember 2026",
+        end: "2026-12-23",
+        start: "2026-12-22",
+        icon: "mdi:flag-checkered",
+        desc: "Pembekalan dan orientasi tugas awal bagi calon petugas yang dinyatakan lulus, dilaksanakan 22–23 Desember 2026.",
+    },
+];
+
+const STATUS_LABEL: Record<StatusTahap, string> = {
+    selesai: "Selesai",
+    berlangsung: "Berlangsung",
+    akan: "Akan Datang",
+};
+
+function statusOf(t: Tahap): StatusTahap {
+    const end = new Date(`${t.end}T23:59:59+07:00`);
+    if (t.start && now < new Date(`${t.start}T00:00:00+07:00`)) return "akan";
+    if (now > end) return "selesai";
+    return "berlangsung";
+}
+
+const tahapView = tahapList.map((t) => ({
+    ...t,
+    status: statusOf(t),
+}));
+
+const tahapAktif = tahapView.find((t) => t.status === "berlangsung");
+const pendaftaranAktif = tahapView[0]?.status === "berlangsung";
+
+const pageUrl = `${SITE_URL}/rekrutmen`;
+const structuredData = [
+    {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+            {
+                "@type": "ListItem",
+                position: 1,
+                name: "Beranda",
+                item: SITE_URL,
+            },
+            {
+                "@type": "ListItem",
+                position: 2,
+                name: "Rekrutmen 2026",
+                item: pageUrl,
+            },
+        ],
+    },
+    {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        name: "Penerimaan Calon Petugas Keamanan (Satpam) & Petugas Kebersihan 2026",
+        description:
+            "Informasi penerimaan calon petugas keamanan (satpam) dan petugas kebersihan di lingkungan Kantor Kementerian Agama Kota Probolinggo Tahun Anggaran 2026, lengkap dengan jadwal seleksi.",
+        url: pageUrl,
+        inLanguage: "id-ID",
+        isPartOf: {
+            "@type": "WebSite",
+            name: "Kemenag Kota Probolinggo",
+            url: SITE_URL,
+        },
+    },
+];
+---
+
+<style>
+    /* ── Timeline ─────────────────────────────────────────── */
+    .tl-line {
+        position: absolute;
+        top: 0.75rem;
+        bottom: 0.75rem;
+        left: 1.5rem;
+        width: 2px;
+        background: rgba(17, 17, 17, 0.08);
+    }
+    .tl-progress {
+        position: absolute;
+        top: 0.75rem;
+        left: 1.5rem;
+        width: 2px;
+        height: 0;
+        background: linear-gradient(
+            to bottom,
+            var(--color-green),
+            var(--color-yellow)
+        );
+        transition: height 0.2s linear;
+    }
+    .tl-progress::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: -5px;
+        width: 10px;
+        height: 10px;
+        border-radius: 9999px;
+        background: var(--color-yellow);
+        box-shadow:
+            0 0 0 4px rgba(246, 199, 68, 0.2),
+            0 0 14px rgba(246, 199, 68, 0.7);
+        transform: translateX(-50%);
+    }
+    @media (min-width: 640px) {
+        .tl-line,
+        .tl-progress {
+            left: 2rem;
+        }
+    }
+
+    .tl-detail {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .tl-detail > div {
+        overflow: hidden;
+    }
+    .tl-item.is-open .tl-detail {
+        grid-template-rows: 1fr;
+    }
+    .tl-divider {
+        border-top: 1px solid rgba(17, 17, 17, 0.08);
+        transition: border-color 0.3s ease;
+    }
+
+    .tl-node {
+        background: var(--color-cream);
+        border: 2px solid rgba(17, 17, 17, 0.12);
+        color: rgba(17, 17, 17, 0.4);
+        scale: 0.92;
+        transition:
+            background-color 0.4s ease,
+            border-color 0.4s ease,
+            color 0.4s ease,
+            box-shadow 0.4s ease,
+            scale 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tl-card {
+        background: var(--color-cream);
+        border-color: rgba(17, 17, 17, 0.1);
+        transition:
+            border-color 0.3s ease,
+            box-shadow 0.3s ease,
+            background-color 0.3s ease,
+            transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .tl-card:hover {
+        border-color: var(--color-green);
+        transform: translateY(-2px);
+        box-shadow: 0 18px 36px -24px rgba(17, 17, 17, 0.5);
+    }
+
+    .tl-title {
+        color: var(--color-ink);
+        transition: color 0.3s ease;
+    }
+    .tl-kicker {
+        color: rgba(17, 17, 17, 0.35);
+        transition: color 0.3s ease;
+    }
+    .tl-date {
+        color: rgba(17, 17, 17, 0.45);
+        transition: color 0.3s ease;
+    }
+    .tl-desc {
+        color: rgba(17, 17, 17, 0.58);
+    }
+    .tl-watermark {
+        color: rgba(17, 17, 17, 0.05);
+        transition: color 0.3s ease;
+    }
+    .tl-chevron {
+        color: rgba(17, 17, 17, 0.3);
+        transition:
+            transform 0.3s ease,
+            color 0.3s ease;
+    }
+    .tl-card:hover .tl-chevron {
+        color: var(--color-green);
+    }
+    .tl-item.is-open .tl-chevron {
+        transform: rotate(180deg);
+    }
+
+    .timeline-enhanced .tl-item .tl-content {
+        opacity: 0.5;
+        translate: 0 16px;
+        transition:
+            opacity 0.55s ease,
+            translate 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .timeline-enhanced .tl-item.is-reached .tl-content,
+    .timeline-enhanced .tl-item[data-status="berlangsung"] .tl-content {
+        opacity: 1;
+        translate: 0 0;
+    }
+
+    .timeline-enhanced .tl-item.is-reached .tl-node,
+    .timeline-enhanced .tl-item[data-status="berlangsung"] .tl-node {
+        scale: 1;
+    }
+
+    .timeline-enhanced .tl-item.is-reached .tl-node {
+        border-color: var(--color-green);
+        background: var(--color-green);
+        color: var(--color-cream);
+    }
+
+    .tl-item[data-status="berlangsung"] .tl-node {
+        border-color: var(--color-yellow);
+        background: var(--color-yellow);
+        color: var(--color-ink);
+        box-shadow: 0 0 0 6px rgba(246, 199, 68, 0.18);
+    }
+    .tl-item[data-status="berlangsung"] .tl-node::after {
+        content: "";
+        position: absolute;
+        inset: -6px;
+        border: 2px solid rgba(246, 199, 68, 0.6);
+        animation: nodeRing 2.2s ease-out infinite;
+    }
+    @keyframes nodeRing {
+        0% {
+            transform: scale(0.85);
+            opacity: 0.9;
+        }
+        100% {
+            transform: scale(1.4);
+            opacity: 0;
+        }
+    }
+
+    .tl-item[data-status="berlangsung"] .tl-card {
+        background: var(--color-green);
+        border-color: var(--color-green);
+        box-shadow: 0 22px 44px -26px rgba(15, 107, 68, 0.65);
+    }
+    .tl-item[data-status="berlangsung"] .tl-card:hover {
+        border-color: var(--color-yellow);
+    }
+    .tl-item[data-status="berlangsung"] .tl-title,
+    .tl-item[data-status="berlangsung"] .tl-kicker {
+        color: var(--color-cream);
+    }
+    .tl-item[data-status="berlangsung"] .tl-kicker {
+        color: rgba(246, 241, 232, 0.6);
+    }
+    .tl-item[data-status="berlangsung"] .tl-date {
+        color: rgba(246, 241, 232, 0.65);
+    }
+    .tl-item[data-status="berlangsung"] .tl-desc {
+        color: rgba(246, 241, 232, 0.72);
+    }
+    .tl-item[data-status="berlangsung"] .tl-watermark {
+        color: rgba(246, 241, 232, 0.09);
+    }
+    .tl-item[data-status="berlangsung"] .tl-chevron,
+    .tl-item[data-status="berlangsung"] .tl-card:hover .tl-chevron {
+        color: rgba(246, 241, 232, 0.65);
+    }
+    .tl-item[data-status="berlangsung"] .tl-divider {
+        border-color: rgba(246, 241, 232, 0.18);
+    }
+
+    .status-pill {
+        border: 1px solid rgba(17, 17, 17, 0.12);
+        color: rgba(17, 17, 17, 0.5);
+    }
+    .status-pill[data-status="berlangsung"] {
+        border-color: transparent;
+        background: var(--color-yellow);
+        color: var(--color-ink);
+    }
+    .status-pill[data-status="selesai"] {
+        border-color: rgba(15, 107, 68, 0.3);
+        color: var(--color-green);
+    }
+
+    .pulse-dot {
+        animation: pulseDot 1.6s ease-in-out infinite;
+    }
+    @keyframes pulseDot {
+        0%,
+        100% {
+            opacity: 1;
+            transform: scale(1);
+        }
+        50% {
+            opacity: 0.35;
+            transform: scale(0.75);
+        }
+    }
+
+    /* ── Statistik pelamar ───────────────────────────────── */
+    .pelamar-bar-seg {
+        width: 0;
+        transition: width 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .stats-in .pelamar-bar-seg {
+        width: var(--w);
+    }
+
+    [data-reveal] {
+        opacity: 0;
+        transform: translateY(20px);
+        transition:
+            opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+            transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    [data-reveal].revealed {
+        opacity: 1;
+        transform: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .timeline-enhanced .tl-item .tl-content,
+        .tl-node,
+        .tl-detail,
+        .tl-chevron,
+        .tl-card,
+        .tl-progress,
+        .pelamar-bar-seg,
+        [data-reveal] {
+            transition: none !important;
+        }
+        .pulse-dot,
+        .tl-item[data-status="berlangsung"] .tl-node::after {
+            animation: none;
+        }
+    }
+</style>
+
+<BaseLayout
+    title="Rekrutmen Satpam & Petugas Kebersihan 2026"
+    description="Penerimaan calon petugas keamanan (satpam) dan petugas kebersihan Kantor Kementerian Agama Kota Probolinggo Tahun Anggaran 2026 — jadwal seleksi, ringkasan pelamar, dan informasi pendaftaran."
+    ogTitle="Rekrutmen Satpam & Petugas Kebersihan 2026 — Kemenag Kota Probolinggo"
+    ogDescription="Pendaftaran sampai 15 Desember 2026. Lihat tahapan seleksi dan ringkasan jumlah pelamar."
+    structuredData={structuredData}
+>
+    <!-- ── Hero ───────────────────────────────────────── -->
+    <section class="pt-8 pb-14 md:pb-20">
+        <a
+            href="/"
+            class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink/35 hover:text-green transition-colors mb-5"
+        >
+            <Icon name="mdi:arrow-left" class="w-3.5 h-3.5" />
+            Beranda
+        </a>
+
+        <div class="grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+            <div data-reveal>
+                <div
+                    class="inline-flex items-center gap-2 bg-yellow px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-ink"
+                >
+                    Rekrutmen 2026
+                </div>
+
+                <h1
+                    class="mt-5 text-3xl sm:text-4xl md:text-5xl font-extrabold uppercase tracking-tight leading-[1.05] text-ink max-w-2xl"
+                >
+                    Penerimaan Calon Petugas Keamanan (Satpam) &amp; Petugas
+                    Kebersihan
+                </h1>
+
+                <p
+                    class="mt-4 max-w-xl text-sm md:text-base text-ink/55 leading-relaxed"
+                >
+                    Kantor Kementerian Agama Kota Probolinggo membuka
+                    penerimaan calon petugas keamanan (satpam) dan petugas
+                    kebersihan Tahun Anggaran 2026.
+                </p>
+
+                <div class="mt-6 flex flex-wrap items-center gap-2.5">
+                    <span
+                        class="inline-flex items-center gap-2 border border-ink/15 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-ink/60"
+                    >
+                        <Icon
+                            name="mdi:calendar-clock"
+                            class="w-4 h-4 text-green"
+                        />
+                        Batas pendaftaran 15 Desember 2026
+                    </span>
+                    {pendaftaranAktif && (
+                        <span
+                            class="inline-flex items-center gap-2 bg-green px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-cream"
+                        >
+                            <span
+                                class="pulse-dot w-1.5 h-1.5 rounded-full bg-yellow"
+                                aria-hidden="true"
+                            />
+                            Pendaftaran dibuka
+                        </span>
+                    )}
+                </div>
+
+                <div class="mt-8 flex flex-wrap items-center gap-3">
+                    <a
+                        href={PDF_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="group inline-flex items-center gap-2 bg-ink px-5 py-3 text-[11px] font-black uppercase tracking-wider text-cream hover:bg-green transition-colors"
+                    >
+                        Informasi &amp; Pendaftaran
+                        <Icon
+                            name="mdi:arrow-right"
+                            class="w-4 h-4 group-hover:translate-x-0.5 transition-transform"
+                        />
+                    </a>
+                    <a
+                        href="#timeline"
+                        class="inline-flex items-center gap-2 border border-ink/15 px-5 py-3 text-[11px] font-black uppercase tracking-wider text-ink/60 hover:border-green hover:text-green transition-colors"
+                    >
+                        Lihat tahapan
+                        <Icon name="mdi:arrow-down" class="w-4 h-4" />
+                    </a>
+                </div>
+
+                <p
+                    class="mt-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-green"
+                >
+                    <Icon name="mdi:check-decagram" class="w-4 h-4" />
+                    Semua proses seleksi tidak dipungut biaya (GRATIS)
+                </p>
+            </div>
+
+            <figure data-reveal class="relative mx-auto w-full max-w-sm">
+                <div
+                    class="absolute -inset-2 border border-green/20 hidden sm:block"
+                    aria-hidden="true"
+                >
+                </div>
+                <a
+                    href={PDF_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="group relative block overflow-hidden border border-ink/10 bg-cream"
+                >
+                    <img
+                        src="/poster-pendaftaran.webp"
+                        alt="Poster penerimaan calon petugas keamanan (satpam) dan petugas kebersihan 2026"
+                        width="1728"
+                        height="2304"
+                        class="block w-full h-auto transition-transform duration-500 group-hover:scale-[1.02]"
+                    />
+                </a>
+            </figure>
+        </div>
+    </section>
+
+    <!-- ── Ringkasan pelamar ─────────────────────────── -->
+    <section id="pelamar" class="pb-16 md:pb-20">
+        <div
+            class="flex flex-wrap items-end justify-between gap-3 mb-5"
+            data-reveal
+        >
+            <div>
+                <p
+                    class="text-[10px] font-black uppercase tracking-widest text-green mb-1.5"
+                >
+                    Ringkasan Pelamar
+                </p>
+                <h2
+                    class="text-2xl md:text-3xl font-extrabold uppercase tracking-tight text-ink"
+                >
+                    Jumlah Pelamar Saat Ini
+                </h2>
+            </div>
+            <p
+                class="text-[10px] font-semibold uppercase tracking-wider text-ink/35"
+            >
+                {updatedLabel
+                    ? `Diperbarui ${updatedLabel}`
+                    : "Data pelamar belum tersedia"}
+            </p>
+        </div>
+
+        <div id="stats-pelamar" class="grid gap-3 sm:grid-cols-3" data-reveal>
+            <div class="bg-green p-6 text-cream relative overflow-hidden">
+                <Icon
+                    name="mdi:account-group-outline"
+                    class="absolute -right-3 -bottom-4 w-24 h-24 text-cream/8"
+                />
+                <p
+                    class="text-[10px] font-black uppercase tracking-widest text-cream/60"
+                >
+                    Total Pelamar
+                </p>
+                <p
+                    class="mt-2 text-5xl font-extrabold tracking-tight leading-none"
+                >
+                    {jumlahPelamar ? (
+                        <span data-count={totalPelamar}>{totalPelamar}</span>
+                    ) : (
+                        <span>—</span>
+                    )}
+                </p>
+                <p class="mt-2 text-[11px] font-semibold text-cream/50">
+                    Satpam + Petugas Kebersihan
+                </p>
+            </div>
+
+            <div class="border border-ink/10 bg-cream p-6">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <span
+                        class="w-9 h-9 flex items-center justify-center bg-green/10 text-green"
+                    >
+                        <Icon
+                            name="mdi:shield-account-outline"
+                            class="w-5 h-5"
+                        />
+                    </span>
+                    <p
+                        class="text-[10px] font-black uppercase tracking-widest text-ink/45"
+                    >
+                        Petugas Satpam
+                    </p>
+                </div>
+                <p
+                    class="text-4xl font-extrabold tracking-tight text-ink leading-none"
+                >
+                    {jumlahPelamar ? (
+                        <span data-count={satpamCount}>{satpamCount}</span>
+                    ) : (
+                        <span>—</span>
+                    )}
+                </p>
+                <p class="mt-2 text-[11px] font-semibold text-ink/35">
+                    Pelamar terdaftar
+                </p>
+            </div>
+
+            <div class="border border-ink/10 bg-cream p-6">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <span
+                        class="w-9 h-9 flex items-center justify-center bg-yellow/30 text-ink"
+                    >
+                        <Icon name="mdi:broom" class="w-5 h-5" />
+                    </span>
+                    <p
+                        class="text-[10px] font-black uppercase tracking-widest text-ink/45"
+                    >
+                        Petugas Kebersihan
+                    </p>
+                </div>
+                <p
+                    class="text-4xl font-extrabold tracking-tight text-ink leading-none"
+                >
+                    {jumlahPelamar ? (
+                        <span data-count={kebersihanCount}>{kebersihanCount}</span>
+                    ) : (
+                        <span>—</span>
+                    )}
+                </p>
+                <p class="mt-2 text-[11px] font-semibold text-ink/35">
+                    Pelamar terdaftar
+                </p>
+            </div>
+        </div>
+
+        {jumlahPelamar && totalPelamar > 0 ? (
+            <div id="bar-pelamar" class="mt-4" data-reveal>
+                <div class="h-2.5 w-full flex bg-ink/8 overflow-hidden">
+                    <div
+                        class="pelamar-bar-seg h-full bg-green"
+                        style={`--w:${pctSatpam}%`}
+                    >
+                    </div>
+                    <div
+                        class="pelamar-bar-seg h-full bg-yellow"
+                        style={`--w:${pctKebersihan}%`}
+                    >
+                    </div>
+                </div>
+                <div
+                    class="mt-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-ink/40"
+                >
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-2 h-2 bg-green" aria-hidden="true"
+                        ></span>
+                        Satpam {Math.round(pctSatpam)}%
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-2 h-2 bg-yellow" aria-hidden="true"
+                        ></span>
+                        Kebersihan {Math.round(pctKebersihan)}%
+                    </span>
+                </div>
+            </div>
+        ) : (
+            <p
+                class="mt-4 border border-dashed border-ink/15 px-4 py-3 text-[11px] font-semibold text-ink/45"
+            >
+                Ringkasan pelamar belum dapat dimuat saat ini. Muat ulang
+                halaman untuk mencoba lagi.
+            </p>
+        )}
+    </section>
+
+    <!-- ── Timeline seleksi ──────────────────────────── -->
+    <section id="timeline" class="pb-20 md:pb-24 scroll-mt-24">
+        <div class="mb-8 max-w-2xl" data-reveal>
+            <p
+                class="text-[10px] font-black uppercase tracking-widest text-green mb-1.5"
+            >
+                Tahapan Seleksi
+            </p>
+            <h2
+                class="text-2xl md:text-3xl font-extrabold uppercase tracking-tight text-ink"
+            >
+                Timeline Penerimaan
+            </h2>
+            <p class="mt-2 text-sm text-ink/50 leading-relaxed">
+                Klik setiap tahapan untuk melihat keterangannya. Tahap yang
+                sedang berlangsung ditandai dengan warna kuning.
+                {" "}
+                {tahapAktif && (
+                    <span class="font-semibold text-ink/70"
+                        >Saat ini: {tahapAktif.title}.</span
+                    >
+                )}
+            </p>
+        </div>
+
+        <div id="timeline-list" class="relative max-w-3xl">
+            <div class="tl-line" aria-hidden="true"></div>
+            <div id="timeline-progress" class="tl-progress" aria-hidden="true">
+            </div>
+
+            {tahapView.map((t) => {
+                const isOpen = t.id === tahapAktif?.id;
+                return (
+                    <article
+                        class:list={[
+                            "tl-item relative pl-16 sm:pl-20 pb-5 last:pb-0",
+                            { "is-open": isOpen },
+                        ]}
+                        data-timeline-item
+                        data-status={t.status}
+                    >
+                        <div
+                            class="tl-node absolute left-6 sm:left-8 top-0 -translate-x-1/2 z-10 w-11 h-11 flex items-center justify-center"
+                            data-node
+                        >
+                            <Icon
+                                name={t.status === "selesai"
+                                    ? "mdi:check"
+                                    : t.icon}
+                                class="w-5 h-5"
+                            />
+                        </div>
+
+                        <div class="tl-content">
+                            <button
+                                type="button"
+                                class="tl-card group relative w-full overflow-hidden border p-5 sm:p-6 text-left"
+                                data-timeline-toggle
+                                aria-expanded={isOpen ? "true" : "false"}
+                                aria-controls={`detail-${t.id}`}
+                            >
+                                <span
+                                    class="tl-watermark absolute -right-2 -bottom-5 text-[4.5rem] sm:text-[5.25rem] font-black leading-none select-none pointer-events-none"
+                                    aria-hidden="true"
+                                >
+                                    {t.no}
+                                </span>
+
+                                <div class="relative">
+                                    <div
+                                        class="flex flex-wrap items-center gap-2"
+                                    >
+                                        <span
+                                            class="tl-kicker inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest"
+                                        >
+                                            <Icon
+                                                name={t.icon}
+                                                class="w-3.5 h-3.5"
+                                            />
+                                            Tahap {t.no}
+                                        </span>
+                                        <span
+                                            class="status-pill inline-flex items-center gap-1.5 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider"
+                                            data-status={t.status}
+                                        >
+                                            {t.status === "berlangsung" && (
+                                                <span
+                                                    class="pulse-dot w-1.5 h-1.5 rounded-full bg-ink"
+                                                    aria-hidden="true"
+                                                />
+                                            )}
+                                            {STATUS_LABEL[t.status]}
+                                        </span>
+                                    </div>
+
+                                    <h3
+                                        class="tl-title mt-2.5 text-lg sm:text-xl font-extrabold uppercase tracking-tight leading-snug"
+                                    >
+                                        {t.title}
+                                    </h3>
+
+                                    <div
+                                        class="mt-2.5 flex items-center justify-between gap-3"
+                                    >
+                                        <p
+                                            class="tl-date inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider"
+                                        >
+                                            <Icon
+                                                name="mdi:calendar-blank-outline"
+                                                class="w-3.5 h-3.5"
+                                            />
+                                            {t.dateLabel}
+                                        </p>
+                                        <span
+                                            class="tl-kicker inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider"
+                                        >
+                                            Detail
+                                            <Icon
+                                                name="mdi:chevron-down"
+                                                class="tl-chevron w-4 h-4"
+                                            />
+                                        </span>
+                                    </div>
+
+                                    <div
+                                        id={`detail-${t.id}`}
+                                        class="tl-detail"
+                                        aria-hidden={isOpen ? "false" : "true"}
+                                    >
+                                        <div>
+                                            <p
+                                                class="tl-desc tl-divider mt-3 pt-3 pr-6 text-sm leading-relaxed"
+                                            >
+                                                {t.desc}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </button>
+                        </div>
+                    </article>
+                );
+            })}
+        </div>
+    </section>
+
+    <!-- ── CTA pendaftaran ───────────────────────────── -->
+    <section
+        class="-mx-4 sm:-mx-8 md:-mx-14 lg:-mx-20 px-4 sm:px-8 md:px-14 lg:px-20 py-12 md:py-16 bg-ink text-cream"
+        data-reveal
+    >
+        <div
+            class="flex flex-col md:flex-row md:items-center justify-between gap-6"
+        >
+            <div>
+                <h2
+                    class="text-2xl md:text-3xl font-extrabold uppercase tracking-tight"
+                >
+                    Siap mendaftar?
+                </h2>
+                <p class="mt-2 text-sm text-cream/55 max-w-xl leading-relaxed">
+                    Baca informasi lengkap dan lakukan pendaftaran melalui kanal
+                    resmi sebelum 15 Desember 2026. Seleksi tidak dipungut
+                    biaya apa pun.
+                </p>
+            </div>
+            <a
+                href={PDF_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group shrink-0 inline-flex items-center justify-center gap-2 bg-yellow px-6 py-3.5 text-[11px] font-black uppercase tracking-wider text-ink hover:bg-cream transition-colors"
+            >
+                Buka informasi pendaftaran
+                <Icon
+                    name="mdi:arrow-right"
+                    class="w-4 h-4 group-hover:translate-x-0.5 transition-transform"
+                />
+            </a>
+        </div>
+    </section>
+</BaseLayout>
+
+<script>
+    {
+        // ── Reveal & animasi statistik ───────────────────────
+        const reduceMotion = window.matchMedia(
+            "(prefers-reduced-motion: reduce)",
+        ).matches;
+
+        const reveal = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+                    entry.target.classList.add("revealed");
+                    reveal.unobserve(entry.target);
+                });
+            },
+            { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
+        );
+        document
+            .querySelectorAll("[data-reveal]")
+            .forEach((el) => reveal.observe(el));
+
+        // Angka pelamar: hitung naik dari 0 saat terlihat.
+        const counters = document.querySelectorAll<HTMLElement>("[data-count]");
+        const countObserver = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+                    const el = entry.target as HTMLElement;
+                    const target = Number(el.dataset.count ?? 0);
+
+                    if (reduceMotion) {
+                        el.textContent = target.toLocaleString("id-ID");
+                    } else {
+                        const duration = 1100;
+                        const start = performance.now();
+                        const tick = (now: number) => {
+                            const progress = Math.min(
+                                (now - start) / duration,
+                                1,
+                            );
+                            const eased = 1 - Math.pow(1 - progress, 3);
+                            el.textContent = Math.round(
+                                target * eased,
+                            ).toLocaleString("id-ID");
+                            if (progress < 1) requestAnimationFrame(tick);
+                        };
+                        el.textContent = "0";
+                        requestAnimationFrame(tick);
+                    }
+
+                    countObserver.unobserve(el);
+                });
+            },
+            { threshold: 0.5 },
+        );
+        counters.forEach((el) => countObserver.observe(el));
+
+        // Bar komposisi pelamar.
+        const stats = document.getElementById("bar-pelamar");
+        if (stats) {
+            const barObserver = new IntersectionObserver(
+                (entries) => {
+                    entries.forEach((entry) => {
+                        if (!entry.isIntersecting) return;
+                        (entry.target as HTMLElement).classList.add("stats-in");
+                        barObserver.unobserve(entry.target);
+                    });
+                },
+                { threshold: 0.3 },
+            );
+            barObserver.observe(stats);
+        }
+
+        // ── Timeline interaktif ───────────────────────────────
+        const timeline = document.getElementById("timeline-list");
+        if (timeline) {
+            timeline.classList.add("timeline-enhanced");
+
+            const items = Array.from(
+                timeline.querySelectorAll<HTMLElement>("[data-timeline-item]"),
+            );
+
+            items.forEach((item) => {
+                const toggle =
+                    item.querySelector<HTMLButtonElement>(
+                        "[data-timeline-toggle]",
+                    );
+                const detail = item.querySelector<HTMLElement>(".tl-detail");
+                toggle?.addEventListener("click", () => {
+                    const open = item.classList.toggle("is-open");
+                    toggle.setAttribute("aria-expanded", String(open));
+                    detail?.setAttribute("aria-hidden", String(!open));
+                });
+            });
+
+            const progress = document.getElementById("timeline-progress");
+            let frame = 0;
+
+            const updateTimeline = () => {
+                frame = 0;
+                const rect = timeline.getBoundingClientRect();
+                const anchor = window.innerHeight * 0.55;
+                const filled = Math.min(
+                    Math.max(anchor - rect.top, 0),
+                    rect.height,
+                );
+
+                if (progress) progress.style.height = `${filled}px`;
+
+                const lineY = rect.top + filled;
+                items.forEach((item) => {
+                    const node =
+                        item.querySelector<HTMLElement>("[data-node]");
+                    if (!node) return;
+                    const nodeRect = node.getBoundingClientRect();
+                    const reached = nodeRect.top + nodeRect.height / 2 <= lineY;
+                    item.classList.toggle("is-reached", reached);
+                });
+            };
+
+            const requestUpdate = () => {
+                if (!frame) frame = requestAnimationFrame(updateTimeline);
+            };
+
+            updateTimeline();
+            window.addEventListener("scroll", requestUpdate, { passive: true });
+            window.addEventListener("resize", requestUpdate);
+        }
+    }
+</script>

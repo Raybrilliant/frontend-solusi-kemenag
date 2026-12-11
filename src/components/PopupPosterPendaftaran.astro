@@ -1,7 +1,6 @@
 ---
 const POSTER_SRC = "/poster-pendaftaran.webp";
-const PDF_URL =
-    "https://kemenagkotaprobolinggo.id/api/upload/b8108ddb-0ed5-4182-8628-156e154e1e87.pdf";
+const REKRUTMEN_URL = "/rekrutmen";
 ---
 
 <style>
@@ -97,9 +96,7 @@ const PDF_URL =
         </div>
 
         <a
-            href={PDF_URL}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={REKRUTMEN_URL}
             data-poster-link
             class="group flex min-h-0 flex-1 cursor-pointer flex-col"
         >
@@ -118,7 +115,7 @@ const PDF_URL =
                 <span
                     class="text-[11px] font-black uppercase tracking-wider"
                 >
-                    Klik poster untuk melihat detail
+                    Klik poster untuk melihat info rekrutmen
                 </span>
                 <svg
                     viewBox="0 0 24 24"
